@@ -1,0 +1,653 @@
+/* ================================================
+   SkyLink Airport Route Finder — Premium Dark Theme
+   ================================================ */
+
+/* --- Design Tokens --- */
+:root {
+    --bg-deep: #060b18;
+    --bg-dark: #0a0f1e;
+    --bg-card: rgba(16, 22, 40, 0.7);
+    --bg-card-alt: rgba(20, 28, 50, 0.5);
+    --border: rgba(0, 212, 255, 0.12);
+    --border-hover: rgba(0, 212, 255, 0.3);
+
+    --primary: #00d4ff;
+    --primary-glow: rgba(0, 212, 255, 0.35);
+    --accent-green: #00e676;
+    --accent-red: #ff3d71;
+    --accent-yellow: #ffd700;
+    --accent-orange: #ff9100;
+
+    --text: #e8edf5;
+    --text-muted: #7b8ba5;
+    --text-dim: #4a5568;
+
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --glass: blur(16px);
+    --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* --- Reset --- */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font);
+    background: var(--bg-deep);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+        radial-gradient(ellipse at 10% 40%, rgba(0, 212, 255, 0.04) 0%, transparent 50%),
+        radial-gradient(ellipse at 90% 20%, rgba(255, 0, 85, 0.025) 0%, transparent 50%);
+}
+
+/* --- App Shell --- */
+.app {
+    display: flex;
+    height: 100vh;
+}
+
+/* --- Sidebar --- */
+.sidebar {
+    width: 260px;
+    background: rgba(8, 12, 24, 0.85);
+    backdrop-filter: var(--glass);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 1.8rem 1.2rem;
+    z-index: 10;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--primary);
+    margin-bottom: 2.5rem;
+    padding-left: 0.5rem;
+}
+
+.logo svg {
+    width: 28px;
+    height: 28px;
+}
+
+.logo h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+}
+
+.nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    text-align: left;
+    font: inherit;
+    font-size: 0.92rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: var(--transition);
+    border-left: 3px solid transparent;
+}
+
+.nav-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.nav-btn:hover {
+    background: rgba(0, 212, 255, 0.06);
+    color: var(--primary);
+}
+
+.nav-btn.active {
+    background: rgba(0, 212, 255, 0.08);
+    color: var(--primary);
+    border-left-color: var(--primary);
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 1rem 0.5rem 0;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    line-height: 1.6;
+}
+
+/* --- Main Content --- */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.topbar h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--accent-green);
+    background: rgba(0, 230, 118, 0.08);
+    border: 1px solid rgba(0, 230, 118, 0.15);
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+}
+
+.badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+    animation: pulse 2s infinite;
+}
+
+/* --- Sections --- */
+.content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2rem 2.5rem;
+}
+
+.section {
+    display: none;
+    animation: fadeUp 0.35s ease-out;
+}
+
+.section.active {
+    display: block;
+}
+
+/* --- Glass Card --- */
+.card {
+    background: var(--bg-card);
+    backdrop-filter: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+}
+
+/* --- Controls Row --- */
+.controls-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+    min-width: 180px;
+}
+
+.field label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+}
+
+.select {
+    background: rgba(6, 11, 24, 0.9);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.92rem;
+    appearance: none;
+    cursor: pointer;
+    outline: none;
+    transition: var(--transition);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b8ba5' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    padding-right: 2rem;
+}
+
+.select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-glow);
+}
+
+.arrow-icon {
+    color: var(--text-dim);
+    padding-bottom: 0.7rem;
+}
+
+.arrow-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* --- Buttons --- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #000;
+    box-shadow: 0 2px 12px var(--primary-glow);
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px var(--primary-glow);
+}
+
+.btn-ghost {
+    background: rgba(0, 212, 255, 0.08);
+    color: var(--primary);
+    border: 1px solid var(--border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+    background: rgba(0, 212, 255, 0.15);
+}
+
+.btn-green {
+    background: rgba(0, 230, 118, 0.12);
+    color: var(--accent-green);
+    border: 1px solid rgba(0, 230, 118, 0.2);
+}
+
+.btn-green:hover:not(:disabled) {
+    background: rgba(0, 230, 118, 0.22);
+}
+
+/* --- Simulator Layout --- */
+.sim-layout {
+    display: flex;
+    gap: 1.2rem;
+    height: calc(100vh - 240px);
+    min-height: 500px;
+}
+
+.sim-left {
+    flex: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.graph-card {
+    flex: 1;
+    padding: 0.5rem;
+    overflow: hidden;
+}
+
+#graph-container {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-sm);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(0, 212, 255, 0.08);
+}
+
+.playbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem;
+}
+
+.sim-right {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 280px;
+    overflow-y: auto;
+}
+
+/* --- Side Panels --- */
+.panel-card {
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-card h4 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--primary);
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.panel-card h4 svg {
+    width: 14px;
+    height: 14px;
+}
+
+.panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-height: 180px;
+}
+
+.empty {
+    color: var(--text-dim);
+    font-style: italic;
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 1rem 0;
+}
+
+/* --- Distance Table Items --- */
+.dist-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    transition: var(--transition);
+}
+
+.dist-row .code {
+    font-weight: 600;
+}
+
+.dist-row .val {
+    color: var(--text-muted);
+}
+
+.dist-row.highlight {
+    background: rgba(0, 230, 118, 0.1);
+    border-left: 2px solid var(--accent-green);
+}
+
+.dist-row.highlight .val {
+    color: var(--accent-green);
+    font-weight: 600;
+}
+
+/* --- PQ Items --- */
+.pq-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0.8rem;
+    background: rgba(0, 212, 255, 0.04);
+    border-left: 3px solid var(--primary);
+    border-radius: 4px;
+    font-size: 0.85rem;
+    animation: fadeUp 0.25s ease;
+}
+
+.pq-row strong {
+    color: var(--primary);
+}
+
+/* --- Log Items --- */
+.log-row {
+    font-size: 0.82rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    border-left: 2px solid var(--border);
+    line-height: 1.4;
+}
+
+.log-row.visit {
+    border-left-color: var(--accent-yellow);
+    background: rgba(255, 215, 0, 0.05);
+}
+
+.log-row.explore {
+    border-left-color: var(--primary);
+}
+
+.log-row.update {
+    border-left-color: var(--accent-green);
+    background: rgba(0, 230, 118, 0.05);
+}
+
+.log-row.discard {
+    border-left-color: var(--accent-red);
+    opacity: 0.65;
+    text-decoration: line-through;
+}
+
+.log-row.success {
+    border-left-color: var(--accent-green);
+    background: rgba(0, 230, 118, 0.1);
+    font-weight: 600;
+    font-size: 0.88rem;
+    text-decoration: none;
+    opacity: 1;
+}
+
+.log-row.init {
+    border-left-color: var(--primary);
+}
+
+/* --- Summary Panel --- */
+.summary-card {
+    border: 1px solid var(--accent-green) !important;
+    background: linear-gradient(145deg, rgba(0, 230, 118, 0.06), var(--bg-card)) !important;
+}
+
+.summary-path {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent-green);
+    margin: 0.5rem 0;
+}
+
+.summary-stat {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.3rem 0;
+    font-size: 0.9rem;
+}
+
+.summary-stat .label {
+    color: var(--text-muted);
+}
+
+.summary-stat .value {
+    font-weight: 600;
+    color: var(--primary);
+}
+
+/* --- Tables (Airports / All-Dist) --- */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    padding: 1rem 1.2rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.data-table th {
+    background: rgba(0, 0, 0, 0.2);
+    color: var(--text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    letter-spacing: 0.8px;
+}
+
+.data-table tr:hover td {
+    background: rgba(0, 212, 255, 0.02);
+}
+
+.data-table tr:last-child td {
+    border-bottom: none;
+}
+
+.table-wrap {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* --- Traversal Timeline --- */
+.timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding-left: 1.2rem;
+    border-left: 2px solid rgba(0, 212, 255, 0.15);
+}
+
+.tl-item {
+    position: relative;
+    padding-left: 1.5rem;
+}
+
+.tl-item::before {
+    content: '';
+    position: absolute;
+    left: -1.75rem;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bg-dark);
+    border: 2px solid var(--primary);
+}
+
+.tl-body {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tl-body strong {
+    font-size: 0.95rem;
+}
+
+.tl-body span {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+/* --- Vis.js Overrides --- */
+.vis-network {
+    outline: none;
+}
+
+.vis-network:focus {
+    outline: none;
+}
+
+/* --- Utility --- */
+.hidden {
+    display: none !important;
+}
+
+.mt-1 {
+    margin-top: 1rem;
+}
+
+/* --- Animations --- */
+@keyframes pulse {
+    0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.6);
+    }
+
+    70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 6px rgba(0, 230, 118, 0);
+    }
+
+    100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(0, 230, 118, 0);
+    }
+}
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

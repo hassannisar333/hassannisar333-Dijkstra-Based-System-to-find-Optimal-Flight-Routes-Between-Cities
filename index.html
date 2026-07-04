@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyLink — Airport Route Finder</title>
+    <meta name="description" content="Interactive Dijkstra shortest-path visualizer for airport routes">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+
+<body>
+    <div class="app">
+
+        <!-- ─── Sidebar ─── -->
+        <aside class="sidebar">
+            <div class="logo">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                        d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                </svg>
+                <h1>SkyLink</h1>
+            </div>
+
+            <nav class="nav">
+                <button class="nav-btn active" data-view="simulator" onclick="switchView('simulator')">
+                    <i data-lucide="map"></i> Find Route
+                </button>
+                <button class="nav-btn" data-view="traversal" onclick="switchView('traversal')">
+                    <i data-lucide="network"></i> Graph Traversal
+                </button>
+                <button class="nav-btn" data-view="airports" onclick="switchView('airports')">
+                    <i data-lucide="building-2"></i> View Airports
+                </button>
+                <button class="nav-btn" data-view="all-dist" onclick="switchView('all-dist')">
+                    <i data-lucide="table"></i> All Distances
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                DSA Project<br>
+                <small>Graph · MinHeap · Dijkstra · BFS · DFS</small>
+            </div>
+        </aside>
+
+        <!-- ─── Main ─── -->
+        <div class="main">
+            <header class="topbar">
+                <h2 id="page-title">Find Route — Dijkstra Simulator</h2>
+                <div class="badge"><span class="badge-dot"></span> System Online</div>
+            </header>
+
+            <div class="content">
+
+                <!-- ═══════════════════════════════════════════
+                 SECTION 1: SIMULATOR (Find Route)
+                 ═══════════════════════════════════════════ -->
+                <div id="sec-simulator" class="section active">
+
+                    <!-- Controls Row -->
+                    <div class="card controls-row">
+                        <div class="field">
+                            <label>Departure</label>
+                            <select id="sim-src" class="select"></select>
+                        </div>
+                        <div class="arrow-icon"><i data-lucide="arrow-right"></i></div>
+                        <div class="field">
+                            <label>Destination</label>
+                            <select id="sim-dst" class="select"></select>
+                        </div>
+                        <div class="field">
+                            <label>Optimize For</label>
+                            <select id="sim-metric" class="select">
+                                <option value="0">Lowest Cost (USD)</option>
+                                <option value="1">Fastest Time (Hours)</option>
+                                <option value="2">Shortest Distance (km)</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="simPrepare()">
+                            <i data-lucide="search"></i> Find Route
+                        </button>
+                    </div>
+
+                    <!-- Simulator Layout -->
+                    <div class="sim-layout">
+                        <!-- Left: Graph + Playbar -->
+                        <div class="sim-left">
+                            <div class="card graph-card">
+                                <div id="graph-container"></div>
+                            </div>
+                            <div class="card playbar">
+                                <button class="btn btn-ghost" id="pb-prev" disabled onclick="simPrev()">
+                                    <i data-lucide="skip-back"></i> Previous
+                                </button>
+                                <button class="btn btn-ghost" id="pb-next" disabled onclick="simNext()">
+                                    <i data-lucide="skip-forward"></i> Next Step
+                                </button>
+                                <button class="btn btn-primary" id="pb-play" disabled onclick="simPlay()">
+                                    <i data-lucide="play"></i> Play
+                                </button>
+                                <button class="btn btn-ghost" id="pb-pause" disabled onclick="simPause()">
+                                    <i data-lucide="pause"></i> Pause
+                                </button>
+                                <button class="btn btn-ghost" id="pb-reset" onclick="simReset()">
+                                    <i data-lucide="rotate-ccw"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right: Panels -->
+                        <div class="sim-right">
+                            <div class="card panel-card">
+                                <h4><i data-lucide="ruler"></i> Current Distances</h4>
+                                <div id="p-dist" class="panel-scroll">
+                                    <div class="empty">No data yet</div>
+                                </div>
+                            </div>
+                            <div class="card panel-card">
+                                <h4><i data-lucide="layers"></i> Priority Queue</h4>
+                                <div id="p-pq" class="panel-scroll">
+                                    <div class="empty">Queue is empty</div>
+                                </div>
+                            </div>
+                            <div class="card panel-card">
+                                <h4><i data-lucide="scroll-text"></i> Execution Log</h4>
+                                <div id="p-log" class="panel-scroll">
+                                    <div class="empty">Ready — select airports and click Find Route</div>
+                                </div>
+                            </div>
+                            <div id="p-summary" class="card panel-card summary-card hidden">
+                                <h4><i data-lucide="trophy"></i> Route Summary</h4>
+                                <div id="p-summary-body"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════
+                 SECTION 2: GRAPH TRAVERSAL (BFS / DFS)
+                 ═══════════════════════════════════════════ -->
+                <div id="sec-traversal" class="section">
+                    <div class="card controls-row">
+                        <div class="field">
+                            <label>Start Airport</label>
+                            <select id="trav-src" class="select"></select>
+                        </div>
+                        <button class="btn btn-ghost" onclick="runTraversal('BFS')">
+                            <i data-lucide="layers"></i> Run BFS
+                        </button>
+                        <button class="btn btn-ghost" onclick="runTraversal('DFS')">
+                            <i data-lucide="arrow-down-to-line"></i> Run DFS
+                        </button>
+                    </div>
+                    <div id="trav-result"></div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════
+                 SECTION 3: VIEW AIRPORTS
+                 ═══════════════════════════════════════════ -->
+                <div id="sec-airports" class="section">
+                    <div class="card table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>City</th>
+                                    <th>Country</th>
+                                    <th>Connections</th>
+                                </tr>
+                            </thead>
+                            <tbody id="airports-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════
+                 SECTION 4: ALL DISTANCES
+                 ═══════════════════════════════════════════ -->
+                <div id="sec-all-dist" class="section">
+                    <div class="card controls-row">
+                        <div class="field">
+                            <label>Source Airport</label>
+                            <select id="ad-src" class="select"></select>
+                        </div>
+                        <div class="field">
+                            <label>Metric</label>
+                            <select id="ad-metric" class="select">
+                                <option value="0">Cost</option>
+                                <option value="1">Time</option>
+                                <option value="2">Distance</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="calcAllDist()">Calculate</button>
+                    </div>
+                    <div id="ad-result" class="hidden">
+                        <div class="card table-wrap mt-1">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Destination</th>
+                                        <th>Value</th>
+                                        <th>Optimal Path</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ad-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /content -->
+        </div><!-- /main -->
+    </div><!-- /app -->
+
+    <!-- ─── Logic ─── -->
+    <script src="logic.js"></script>
+
+    <!-- ═══════════════════════════════════════════════
+     ALL UI LOGIC (replaces app.js)
+     ═══════════════════════════════════════════════ -->
+    <script>
+        // ── Init Lucide Icons ──
+        lucide.createIcons();
+
+        // ── Populate Selects ──
+        const SELECTS = ['sim-src', 'sim-dst', 'trav-src', 'ad-src'];
+        (function populateSelects() {
+            const html = graph.airports.map(a =>
+                `<option value="${a.code}">${a.code} — ${a.city} (${a.country})</option>`
+            ).join('');
+            SELECTS.forEach(id => { document.getElementById(id).innerHTML = html; });
+            document.getElementById('sim-dst').selectedIndex = 3; // Dubai
+        })();
+
+        // ── Navigation ──
+        function switchView(view) {
+            const map = {
+                'simulator': { sec: 'sec-simulator', title: 'Find Route — Dijkstra Simulator' },
+                'traversal': { sec: 'sec-traversal', title: 'Graph Traversal — BFS / DFS' },
+                'airports': { sec: 'sec-airports', title: 'Airports Network' },
+                'all-dist': { sec: 'sec-all-dist', title: 'All Distances from Source' }
+            };
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(map[view].sec).classList.add('active');
+            document.querySelector(`[data-view="${view}"]`).classList.add('active');
+            document.getElementById('page-title').textContent = map[view].title;
+
+            if (view === 'airports') loadAirports();
+            if (view === 'simulator') {
+                setTimeout(() => {
+                    if (!vizNet) initGraph();
+                    else vizNet.redraw();
+                }, 80);
+            }
+        }
+
+        // ════════════════════════════════════════════════
+        //  SIMULATOR ENGINE
+        // ════════════════════════════════════════════════
+        let vizNet = null;
+        let vizNodes = null;
+        let vizEdges = null;
+        let steps = [];
+        let stepIdx = -1;
+        let playTimer = null;
+
+        function edgeId(u, v) { return u < v ? `${u}-${v}` : `${v}-${u}`; }
+
+        function initGraph() {
+            const container = document.getElementById('graph-container');
+            const metric = parseInt(document.getElementById('sim-metric').value);
+            const units = ['$', 'h', 'km'];
+
+            const nodesArr = graph.airports.map(a => ({
+                id: a.id, label: a.code,
+                title: `${a.city}, ${a.country}`,
+                color: { background: '#1a233a', border: '#00d4ff' },
+                font: { color: '#e8edf5', size: 12 },
+                shape: 'dot', size: 16, borderWidth: 1
+            }));
+
+            const edgeSet = new Set();
+            const edgesArr = [];
+            graph.airports.forEach(a => {
+                graph.adj.get(a.id).forEach(f => {
+                    const eid = edgeId(f.from, f.to);
+                    if (!edgeSet.has(eid)) {
+                        const val = metric === 0 ? f.cost : metric === 1 ? f.hours : f.distance;
+                        edgesArr.push({
+                            id: eid, from: f.from, to: f.to,
+                            label: `${val}${units[metric]}`,
+                            font: { align: 'top', color: '#7b8ba5', size: 9 },
+                            color: { color: 'rgba(0,212,255,0.25)', opacity: 0.5 },
+                            width: 1, dashes: false
+                        });
+                        edgeSet.add(eid);
+                    }
+                });
+            });
+
+            vizNodes = new vis.DataSet(nodesArr);
+            vizEdges = new vis.DataSet(edgesArr);
+
+            const options = {
+                physics: { stabilization: true, barnesHut: { gravitationalConstant: -2500, springLength: 160 } },
+                interaction: { hover: true, tooltipDelay: 100 }
+            };
+
+            if (vizNet) { vizNet.setData({ nodes: vizNodes, edges: vizEdges }); }
+            else { vizNet = new vis.Network(container, { nodes: vizNodes, edges: vizEdges }, options); }
+        }
+
+        // ── Prepare (pre-compute all steps) ──
+        function simPrepare() {
+            simPause();
+            const src = document.getElementById('sim-src').value;
+            const dst = document.getElementById('sim-dst').value;
+            const metric = parseInt(document.getElementById('sim-metric').value);
+
+            steps = [];
+            stepIdx = -1;
+
+            const gen = graph.dijkstraStepped(src, dst, metric);
+            let r = gen.next();
+            while (!r.done) { steps.push(r.value); r = gen.next(); }
+
+            initGraph();
+            renderAt(-1);
+            updateBtns();
+        }
+
+        // ── Render state at a given index ──
+        function renderAt(idx) {
+            // Reset graph visuals
+            initGraph();
+
+            const nodeMap = {};
+            vizNodes.get().forEach(n => nodeMap[n.id] = { ...n });
+            const edgeMap = {};
+            vizEdges.get().forEach(e => edgeMap[e.id] = { ...e });
+
+            // Replay steps 0..idx
+            for (let i = 0; i <= idx; i++) {
+                const s = steps[i];
+                if (s.dist) {
+                    s.dist.forEach((d, j) => {
+                        if (d !== INF_DIST) nodeMap[j].label = `${graph.airports[j].code}\n(${d})`;
+                    });
+                }
+                switch (s.type) {
+                    case 'VISIT_NODE':
+                        nodeMap[s.node].color = { background: '#ffd700', border: '#fff' };
+                        break;
+                    case 'EXPLORE_EDGE':
+                        edgeMap[edgeId(s.u, s.v)].color = { color: '#00d4ff', opacity: 1 };
+                        edgeMap[edgeId(s.u, s.v)].width = 2;
+                        break;
+                    case 'UPDATE_DIST':
+                        edgeMap[edgeId(s.u, s.v)].color = { color: '#00e676', opacity: 1 };
+                        edgeMap[edgeId(s.u, s.v)].width = 3;
+                        break;
+                    case 'DISCARD_EDGE':
+                        edgeMap[edgeId(s.u, s.v)].color = { color: '#ff3d71', opacity: 0.6 };
+                        edgeMap[edgeId(s.u, s.v)].width = 1;
+                        edgeMap[edgeId(s.u, s.v)].dashes = [5, 5];
+                        break;
+                    case 'FINISH':
+                        const pEdges = new Set();
+                        for (let j = 0; j < s.path.length - 1; j++) pEdges.add(edgeId(s.path[j], s.path[j + 1]));
+                        Object.values(edgeMap).forEach(e => {
+                            if (pEdges.has(e.id)) { e.color = { color: '#00e676', opacity: 1 }; e.width = 5; e.dashes = false; }
+                            else { e.color = { color: '#334155', opacity: 0.25 }; e.width = 1; e.dashes = false; }
+                        });
+                        const pNodes = new Set(s.path);
+                        Object.values(nodeMap).forEach(n => {
+                            if (pNodes.has(n.id)) { n.color = { background: '#00e676', border: '#fff' }; n.borderWidth = 2; }
+                            else { n.color = { background: '#1e293b', border: '#475569' }; n.borderWidth = 1; }
+                        });
+                        break;
+                }
+            }
+
+            vizNodes.update(Object.values(nodeMap));
+            vizEdges.update(Object.values(edgeMap));
+            renderPanels(idx);
+        }
+
+        // ── Update side panels at index ──
+        function renderPanels(idx) {
+            const logEl = document.getElementById('p-log');
+            const pqEl = document.getElementById('p-pq');
+            const distEl = document.getElementById('p-dist');
+            const sumEl = document.getElementById('p-summary');
+
+            // Log
+            logEl.innerHTML = '';
+            if (idx < 0) { logEl.innerHTML = '<div class="empty">Ready — select airports and click Find Route</div>'; }
+            else {
+                for (let i = 0; i <= idx; i++) {
+                    const s = steps[i];
+                    if (!s.msg) continue;
+                    const cls = {
+                        INIT: 'init', VISIT_NODE: 'visit', EXPLORE_EDGE: 'explore',
+                        UPDATE_DIST: 'update', DISCARD_EDGE: 'discard', FINISH: 'success',
+                        REACHED_DST: 'success', NO_PATH: 'discard'
+                    }[s.type] || '';
+                    logEl.innerHTML += `<div class="log-row ${cls}">${s.msg}</div>`;
+                }
+                logEl.scrollTop = logEl.scrollHeight;
+            }
+
+            // PQ
+            const last = idx >= 0 ? steps[idx] : null;
+            pqEl.innerHTML = '';
+            if (last && last.heap && last.heap.length > 0) {
+                last.heap.forEach(h => {
+                    pqEl.innerHTML += `<div class="pq-row"><span>${graph.airports[h.idx].code}</span><strong>${h.dist}</strong></div>`;
+                });
+            } else { pqEl.innerHTML = '<div class="empty">Queue is empty</div>'; }
+
+            // Distances
+            distEl.innerHTML = '';
+            if (last && last.dist) {
+                last.dist.forEach((d, i) => {
+                    if (d !== INF_DIST) {
+                        const hl = (last.type === 'UPDATE_DIST' && last.v === i) ? ' highlight' : '';
+                        distEl.innerHTML += `<div class="dist-row${hl}"><span class="code">${graph.airports[i].code}</span><span class="val">${d}</span></div>`;
+                    }
+                });
+            } else { distEl.innerHTML = '<div class="empty">No data yet</div>'; }
+
+            // Summary
+            if (last && last.type === 'FINISH') {
+                const m = parseInt(document.getElementById('sim-metric').value);
+                const units = ['USD', 'Hours', 'km'];
+                const labels = ['Total Cost', 'Total Time', 'Total Distance'];
+                document.getElementById('p-summary-body').innerHTML = `
+            <div class="summary-path">${last.pathNodes.map(a => a.code).join(' → ')}</div>
+            <div class="summary-stat"><span class="label">${labels[m]}</span><span class="value">${last.total} ${units[m]}</span></div>
+            <div class="summary-stat"><span class="label">Stops</span><span class="value">${last.path.length - 2 <= 0 ? 'Direct Flight' : (last.path.length - 2)}</span></div>
+            <div class="summary-stat"><span class="label">Algorithm</span><span class="value">Dijkstra + MinHeap</span></div>
+        `;
+                sumEl.classList.remove('hidden');
+            } else { sumEl.classList.add('hidden'); }
+        }
+
+        // ── Playback Controls ──
+        function updateBtns() {
+            const ready = steps.length > 0;
+            const atEnd = stepIdx >= steps.length - 1;
+            document.getElementById('pb-prev').disabled = !ready || stepIdx < 0;
+            document.getElementById('pb-next').disabled = !ready || atEnd;
+            document.getElementById('pb-play').disabled = !ready || atEnd;
+            document.getElementById('pb-pause').disabled = !playTimer;
+        }
+
+        function simNext() {
+            simPause();
+            if (stepIdx < steps.length - 1) { stepIdx++; renderAt(stepIdx); }
+            updateBtns();
+        }
+
+        function simPrev() {
+            simPause();
+            if (stepIdx >= 0) { stepIdx--; renderAt(stepIdx); }
+            updateBtns();
+        }
+
+        function simPlay() {
+            if (playTimer) return;
+            if (stepIdx >= steps.length - 1) stepIdx = -1; // restart
+            document.getElementById('pb-play').disabled = true;
+            document.getElementById('pb-pause').disabled = false;
+            playTimer = setInterval(() => {
+                if (stepIdx < steps.length - 1) { stepIdx++; renderAt(stepIdx); updateBtns(); }
+                else simPause();
+            }, 900);
+        }
+
+        function simPause() {
+            if (playTimer) { clearInterval(playTimer); playTimer = null; }
+            updateBtns();
+        }
+
+        function simReset() {
+            simPause();
+            steps = []; stepIdx = -1;
+            initGraph();
+            renderPanels(-1);
+            updateBtns();
+        }
+
+        // ════════════════════════════════════════════════
+        //  TRAVERSAL (BFS / DFS)
+        // ════════════════════════════════════════════════
+        function runTraversal(type) {
+            const src = document.getElementById('trav-src').value;
+            const data = type === 'BFS' ? graph.bfs(src) : graph.dfs(src);
+            const container = document.getElementById('trav-result');
+
+            let html = `<div class="card mt-1"><h4 style="color:var(--primary);margin-bottom:1rem;">${type} Traversal from ${src}</h4><div class="timeline">`;
+            data.forEach(item => {
+                const label = type === 'BFS' ? `Level ${item.level}` : `Order ${item.order}`;
+                html += `<div class="tl-item"><div class="tl-body"><strong>${item.airport.code} — ${item.airport.city}</strong><span>${label}</span></div></div>`;
+            });
+            html += '</div></div>';
+            container.innerHTML = html;
+        }
+
+        // ════════════════════════════════════════════════
+        //  VIEW AIRPORTS
+        // ════════════════════════════════════════════════
+        function loadAirports() {
+            const tbody = document.getElementById('airports-tbody');
+            tbody.innerHTML = '';
+            graph.airports.forEach(a => {
+                const conns = graph.adj.get(a.id).map(f => graph.airports[f.to].code).join(', ') || 'None';
+                tbody.innerHTML += `<tr><td><strong>${a.code}</strong></td><td>${a.city}</td><td>${a.country}</td><td style="color:var(--text-muted);font-size:0.85rem">${conns}</td></tr>`;
+            });
+        }
+
+        // ════════════════════════════════════════════════
+        //  ALL DISTANCES
+        // ════════════════════════════════════════════════
+        function calcAllDist() {
+            const src = document.getElementById('ad-src').value;
+            const m = parseInt(document.getElementById('ad-metric').value);
+            const units = ['USD', 'hrs', 'km'];
+            const tbody = document.getElementById('ad-tbody');
+            tbody.innerHTML = '';
+
+            graph.airports.forEach(a => {
+                if (a.code === src) return;
+                const res = graph.dijkstra(src, a.code, m);
+                if (!res || !res.found) {
+                    tbody.innerHTML += `<tr><td><strong>${a.code}</strong> (${a.city})</td><td style="color:var(--accent-red)">N/A</td><td style="color:var(--text-dim)">No Route</td></tr>`;
+                } else {
+                    const pathStr = res.path.map(p => p.code).join(' → ');
+                    tbody.innerHTML += `<tr><td><strong>${a.code}</strong> (${a.city})</td><td style="color:var(--primary)">${res.total.toFixed(m === 0 ? 0 : 1)} ${units[m]}</td><td style="font-size:0.85rem;color:var(--text-muted)">${pathStr}</td></tr>`;
+                }
+            });
+            document.getElementById('ad-result').classList.remove('hidden');
+        }
+
+        // ── Boot ──
+        initGraph();
+    </script>
+</body>
+
+</html>
